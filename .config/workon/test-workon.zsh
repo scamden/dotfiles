@@ -70,6 +70,27 @@ discovered="$(workon__worktree_for_branch feature-one)"
   exit 1
 }
 
+git init --bare --quiet "$tmpdir/published.git"
+git remote set-url origin "$tmpdir/published.git"
+git --git-dir="$tmpdir/published.git" fetch --quiet "$tmpdir" HEAD:refs/heads/team/review
+(
+  workon__sync_iterm_profiles() { :; }
+  workon__open_iterm() { print -r -- "$1"; }
+  workon --dry-run team/review >/dev/null
+  ! git show-ref --verify --quiet refs/heads/team/review || exit 1
+  [[ ! -e "$tmpdir/.worktrees/team-review" ]]
+  if workon unpublished >/dev/null 2>&1; then
+    echo "unexpectedly opened an unpublished branch" >&2
+    exit 1
+  fi
+  [[ ! -e "$tmpdir/.worktrees/unpublished" ]]
+  opened="$(workon team/review)"
+  [[ "$(git -C "$opened" symbolic-ref --short HEAD)" == team/review ]]
+  [[ "$(git -C "$opened" rev-parse --abbrev-ref '@{u}')" == origin/team/review ]]
+  git remote set-url origin "$tmpdir/offline"
+  [[ "$(workon team/review)" == "$opened" ]]
+)
+git remote set-url origin "$tmpdir/published.git"
 if workon__resolve_worktree missing 2>/dev/null; then
   echo "missing branch unexpectedly resolved" >&2
   exit 1

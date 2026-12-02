@@ -112,8 +112,16 @@ workon__resolve_worktree() {
   }
 
   if ! workon__branch_exists "$branch"; then
-    echo "workon: no local branch named '$branch'" >&2
-    return 1
+    if [[ "$branch" == -* ]] || ! git check-ref-format "refs/heads/$branch"; then
+      echo "workon: invalid branch name '$branch'" >&2
+      return 1
+    fi
+    if [[ "${2:-plan}" == fetch ]]; then
+      git fetch --no-tags origin "+refs/heads/${branch}:refs/remotes/origin/$branch" >&2 || return 1
+    elif ! git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null; then
+      echo "workon: could not find '$branch' on origin" >&2
+      return 1
+    fi
   fi
 
   existing="$(workon__worktree_for_branch "$branch")"
@@ -130,15 +138,19 @@ workon__resolve_worktree() {
 workon__ensure_worktree() {
   local branch target
   branch="$1"
-  target="$(workon__resolve_worktree "$branch")" || return 1
+  target="$(workon__resolve_worktree "$branch" fetch)" || return 1
 
-  if [ -d "$target" ]; then
+  if [ -d "$target" ] && [[ "$(workon__worktree_for_branch "$branch")" == "$target" ]]; then
     printf '%s\n' "$target"
     return
   fi
 
   workon__ensure_worktrees_ignored || return 1
-  git worktree add "$target" "$branch" >/dev/null || return 1
+  if workon__branch_exists "$branch"; then
+    git worktree add "$target" "$branch" >/dev/null || return 1
+  else
+    git worktree add --track -b "$branch" "$target" "refs/remotes/origin/$branch" >/dev/null || return 1
+  fi
   printf '%s\n' "$target"
 }
 
