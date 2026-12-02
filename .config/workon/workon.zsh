@@ -136,7 +136,7 @@ workon__resolve_worktree() {
 }
 
 workon__ensure_worktree() {
-  local branch target
+  local branch target root repo setup_script
   branch="$1"
   target="$(workon__resolve_worktree "$branch" fetch)" || return 1
 
@@ -151,6 +151,19 @@ workon__ensure_worktree() {
   else
     git worktree add --track -b "$branch" "$target" "refs/remotes/origin/$branch" >/dev/null || return 1
   fi
+  root="$(workon__repo_root)" || return 1
+  repo="$(workon__repo_name "$root")"
+  case "$repo" in
+    platform|platform-monorepo)
+      setup_script="$root/scripts/sync-worktree-env.sh"
+      if [[ -x "$setup_script" ]]; then
+        (cd "$target" && "$setup_script") >&2 || {
+          print -ru2 -- "workon: setup failed. Retry with (cd ${(q)target} && ${(q)setup_script})"
+          return 1
+        }
+      fi
+      ;;
+  esac
   printf '%s\n' "$target"
 }
 

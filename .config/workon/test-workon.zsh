@@ -41,6 +41,32 @@ repo_name="$(workon__repo_name "$tmpdir")"
   exit 1
 }
 
+(
+  mkdir -p scripts
+  cat > scripts/sync-worktree-env.sh <<'SH'
+#!/bin/sh
+echo "setting up"
+pwd >> setup-runs
+SH
+  chmod +x scripts/sync-worktree-env.sh
+  workon__sync_iterm_profiles() { :; }
+  workon__open_iterm() { print -r -- "$1"; }
+  for repo in platform platform-monorepo unrelated; do
+    git remote set-url origin "$tmpdir/$repo.git"
+    git branch "setup-$repo"
+    opened="$(workon "setup-$repo")"
+    [[ "$opened" == "$tmpdir/.worktrees/setup-$repo" ]]
+    [[ "$(workon "setup-$repo")" == "$opened" ]]
+    if [[ "$repo" == unrelated ]]; then
+      [[ ! -e "$opened/setup-runs" ]]
+    else
+      [[ "$(cat "$opened/setup-runs")" == "$opened" ]]
+    fi
+  done
+  git remote set-url origin git@github.com:ValenceSecurity/platform-monorepo.git
+  rm scripts/sync-worktree-env.sh
+)
+
 expected="$tmpdir/.worktrees/feature-one"
 planned="$(workon__resolve_worktree feature-one)"
 [[ "$planned" == "$expected" ]] || {
