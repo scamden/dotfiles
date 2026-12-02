@@ -22,6 +22,7 @@ Delegation does not expand task scope, filesystem or external-system authority, 
 
 ## Communication
 
+- Never use em dashes in user-facing messages or drafts. Use periods, commas, colons, or parentheses instead.
 - Default to `$caveman lite` for user-facing status and coordinator updates; `$caveman full` for routine subagent progress and final handoffs.
 - Use normal prose for code, commits, pull-request descriptions, security warnings, irreversible actions, and explanations where compression would reduce clarity.
 - Keep one short progress line before each tool call. Caveman's rule against tool-call narration does not apply.

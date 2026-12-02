@@ -231,8 +231,15 @@ WORKON_HOME="${0:h}" TERM_PROGRAM= zsh -f /tmp/workon-pane-no-exec.zsh
   exit 1
 }
 command="$(workon__shell_command "$script")"
-[[ "$command" == source\ *pane-1.zsh* ]] || {
-  echo "expected AppleScript command to source a short pane bootstrap script" >&2
+[[ "$command" == zsh\ -lc\ *source*"$script"* ]] || {
+  echo "expected iTerm startup command to source the pane bootstrap script" >&2
+  exit 1
+}
+probe_script="$activation_dir/probe with space.zsh"
+print -r -- 'print -r -- workon-ready' > "$probe_script"
+probe_command="$(workon__shell_command "$probe_script")"
+[[ "$(eval "$probe_command")" == "workon-ready" ]] || {
+  echo "expected the startup command to source paths with spaces" >&2
   exit 1
 }
 
@@ -292,10 +299,10 @@ grep -q "«event Itrmshdp»" /tmp/workon-generated.applescript || {
   echo "expected generated AppleScript to use raw iTerm horizontal split event" >&2
   exit 1
 }
-grep -q "«event Itrmsntx»" /tmp/workon-generated.applescript || {
-  echo "expected generated AppleScript to use raw iTerm write event" >&2
+if grep -q "«event Itrmsntx»" /tmp/workon-generated.applescript; then
+  echo "expected pane setup to run as a startup command, not as early terminal input" >&2
   exit 1
-}
+fi
 if grep -q $'\033' /tmp/workon-generated.applescript || grep -q $'\007' /tmp/workon-generated.applescript; then
   echo "expected generated AppleScript not to contain raw terminal control bytes" >&2
   exit 1
@@ -349,8 +356,21 @@ grep -q 'set name of bottomRightSession to "tsapi scratch"' /tmp/workon-generate
   echo "expected platform bottom-right pane to be TS API scratch" >&2
   exit 1
 }
-if grep -q "«class Nwcm»" /tmp/workon-generated.applescript; then
-  echo "expected generated AppleScript not to pass setup commands as session command parameters" >&2
+startup_command_count="$(grep -c "«class Nwcm»" /tmp/workon-generated.applescript)"
+[[ "$startup_command_count" == "5" ]] || {
+  echo "expected each iTerm pane to receive its setup command at session creation" >&2
+  exit 1
+}
+osacompile -o /tmp/workon-generated.scpt /tmp/workon-generated.applescript
+
+workon__open_iterm "$tmpdir" "feature/path" "other-repo"
+startup_command_count="$(grep -c "«class Nwcm»" /tmp/workon-generated.applescript)"
+[[ "$startup_command_count" == "2" ]] || {
+  echo "expected both generic-layout panes to receive startup commands" >&2
+  exit 1
+}
+if grep -q "«event Itrmsntx»" /tmp/workon-generated.applescript; then
+  echo "expected generic-layout pane setup not to send early terminal input" >&2
   exit 1
 fi
 osacompile -o /tmp/workon-generated.scpt /tmp/workon-generated.applescript

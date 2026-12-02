@@ -417,8 +417,9 @@ workon__write_pane_script() {
 }
 
 workon__shell_command() {
-  local script="$1"
-  printf 'source %s' "${(qq)script}"
+  local script="$1" source_command
+  source_command="source ${(qq)script}"
+  printf 'zsh -lc %s' "${(qq)source_command}"
 }
 
 workon__osascript_quote() {
@@ -457,40 +458,34 @@ workon__open_iterm() {
 
   {
     print -r -- 'tell application "iTerm2"'
-    print -r -- '  «event Itrmnwwn»'
+    print -r -- "  «event Itrmnwwn» given «class Nwcm»:\"$(workon__osascript_quote "${commands[1]}")\""
     print -r -- '  delay 0.2'
     print -r -- '  set newWindow to «property Crwn»'
     print -r -- '  set baseSession to «property Wcsn» of newWindow'
     print -r -- "  set name of baseSession to \"$(workon__osascript_quote "${roles[1]}")\""
-    print -r -- "  «event Itrmsntx» baseSession given «class Text»:\"$(workon__osascript_quote "${commands[1]}")\", «class Wtnl»:true"
 
     if [ "${#commands[@]}" -eq 5 ]; then
-      print -r -- '  set bottomLeftSession to «event Itrmsvdp» baseSession'
+      print -r -- "  set bottomLeftSession to «event Itrmsvdp» baseSession given «class Nwcm»:\"$(workon__osascript_quote "${commands[2]}")\""
       print -r -- "  set name of bottomLeftSession to \"$(workon__osascript_quote "${roles[2]}")\""
-      print -r -- "  «event Itrmsntx» bottomLeftSession given «class Text»:\"$(workon__osascript_quote "${commands[2]}")\", «class Wtnl»:true"
 
-      print -r -- '  set topRightSession to «event Itrmshdp» baseSession'
+      print -r -- "  set topRightSession to «event Itrmshdp» baseSession given «class Nwcm»:\"$(workon__osascript_quote "${commands[4]}")\""
       print -r -- "  set name of topRightSession to \"$(workon__osascript_quote "${roles[4]}")\""
-      print -r -- "  «event Itrmsntx» topRightSession given «class Text»:\"$(workon__osascript_quote "${commands[4]}")\", «class Wtnl»:true"
 
-      print -r -- '  set bottomMiddleSession to «event Itrmshdp» bottomLeftSession'
+      print -r -- "  set bottomMiddleSession to «event Itrmshdp» bottomLeftSession given «class Nwcm»:\"$(workon__osascript_quote "${commands[3]}")\""
       print -r -- "  set name of bottomMiddleSession to \"$(workon__osascript_quote "${roles[3]}")\""
-      print -r -- "  «event Itrmsntx» bottomMiddleSession given «class Text»:\"$(workon__osascript_quote "${commands[3]}")\", «class Wtnl»:true"
 
-      print -r -- '  set bottomRightSession to «event Itrmshdp» bottomMiddleSession'
+      print -r -- "  set bottomRightSession to «event Itrmshdp» bottomMiddleSession given «class Nwcm»:\"$(workon__osascript_quote "${commands[5]}")\""
       print -r -- "  set name of bottomRightSession to \"$(workon__osascript_quote "${roles[5]}")\""
-      print -r -- "  «event Itrmsntx» bottomRightSession given «class Text»:\"$(workon__osascript_quote "${commands[5]}")\", «class Wtnl»:true"
     else
       index=2
       while [ "$index" -le "${#commands[@]}" ]; do
         quoted_command="$(workon__osascript_quote "${commands[$index]}")"
         if (( index % 2 == 0 )); then
-          print -r -- '  set newSession to «event Itrmsvdp» baseSession'
+          print -r -- "  set newSession to «event Itrmsvdp» baseSession given «class Nwcm»:\"$quoted_command\""
         else
-          print -r -- '  set newSession to «event Itrmshdp» baseSession'
+          print -r -- "  set newSession to «event Itrmshdp» baseSession given «class Nwcm»:\"$quoted_command\""
         fi
         print -r -- "  set name of newSession to \"$(workon__osascript_quote "${roles[$index]}")\""
-        print -r -- "  «event Itrmsntx» newSession given «class Text»:\"$quoted_command\", «class Wtnl»:true"
         index=$((index + 1))
       done
     fi

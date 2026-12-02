@@ -77,7 +77,26 @@ if [ -f "$HOME/.config/workon/workon.zsh" ]; then
 fi
 
 
-alias rm='trash'
+# rm moves files to the Trash. rm's flags are accepted and ignored so habits and scripts that
+# pass -rf keep working; nothing here ever calls the real rm.
+rm() {
+  local -a files
+  local arg
+  local flags_done=false
+  for arg in "$@"; do
+    if [ "$flags_done" = true ]; then
+      files+=("$arg")
+    elif [ "$arg" = "--" ]; then
+      flags_done=true
+    elif [ "${arg#-}" != "$arg" ]; then
+      :
+    else
+      files+=("$arg")
+    fi
+  done
+  [ "${#files[@]}" -eq 0 ] && return 0
+  command trash "${files[@]}"
+}
 
 alias renpm='rm -rf node_modules && npm i'
 
