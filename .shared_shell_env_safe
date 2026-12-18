@@ -195,3 +195,8 @@ push() {
 
 
 export DOCKER_DEFAULT_PLATFORM=linux/amd64
+
+# Agent shells get a gh that posts on pull requests as the Sterling's AI app.
+if [ -n "$CLAUDECODE" ]; then
+  export PATH="$HOME/.config/yadm/agent-bin:$PATH"
+fi

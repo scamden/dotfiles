@@ -1,0 +1,52 @@
+#!/bin/sh
+# gh for agent shells. Pull request commands in the platform repo run as the
+# Sterling's AI app, so what agents post there is not authored by Sterling.
+# Everything else runs as Sterling: the app has no access outside that repo,
+# and its broker refuses `gh api` and `gh pr merge`.
+
+real_gh=/opt/homebrew/bin/gh
+app_gh=/usr/local/bin/valence-ai-gh
+
+command=
+subcommand=
+repo=${GH_REPO:-}
+previous=
+for arg in "$@"; do
+  case $previous in
+    -R | --repo)
+      repo=$arg
+      previous=
+      continue
+      ;;
+    --hostname)
+      previous=
+      continue
+      ;;
+  esac
+  previous=$arg
+  case $arg in
+    --repo=*) repo=${arg#--repo=} ;;
+    -*) ;;
+    *)
+      if [ -z "$command" ]; then
+        command=$arg
+      elif [ -z "$subcommand" ]; then
+        subcommand=$arg
+      fi
+      ;;
+  esac
+done
+
+if [ "$command" != pr ] || [ "$subcommand" = merge ]; then
+  exec "$real_gh" "$@"
+fi
+
+if [ -z "$repo" ]; then
+  repo=$(git remote get-url origin 2>/dev/null)
+fi
+
+case ${repo%.git} in
+  *[:/]team-oscar/platform-monorepo | team-oscar/platform-monorepo) exec "$app_gh" "$@" ;;
+esac
+
+exec "$real_gh" "$@"
