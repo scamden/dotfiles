@@ -1,8 +1,9 @@
 #!/bin/sh
 # gh for agent shells. Pull request commands in the platform repo run as the
 # Sterling's AI app, so what agents post there is not authored by Sterling.
-# Everything else runs as Sterling: the app has no access outside that repo,
-# and its broker refuses `gh api` and `gh pr merge`.
+# So does a reply inside a review thread there, the one `gh api` call the app's
+# broker allows. Everything else runs as Sterling: the app has no access outside
+# that repo, and its broker refuses other `gh api` calls and `gh pr merge`.
 
 real_gh=/opt/homebrew/bin/gh
 app_gh=/usr/local/bin/valence-ai-gh
@@ -10,6 +11,7 @@ app_gh=/usr/local/bin/valence-ai-gh
 command=
 subcommand=
 repo=${GH_REPO:-}
+is_review_thread_reply=
 previous=
 for arg in "$@"; do
   case $previous in
@@ -26,6 +28,9 @@ for arg in "$@"; do
   previous=$arg
   case $arg in
     --repo=*) repo=${arg#--repo=} ;;
+    repos/team-oscar/platform-monorepo/pulls/*/comments/*/replies)
+      is_review_thread_reply=yes
+      ;;
     -*) ;;
     *)
       if [ -z "$command" ]; then
@@ -36,6 +41,10 @@ for arg in "$@"; do
       ;;
   esac
 done
+
+if [ "$command" = api ] && [ -n "$is_review_thread_reply" ]; then
+  exec "$app_gh" "$@"
+fi
 
 if [ "$command" != pr ] || [ "$subcommand" = merge ]; then
   exec "$real_gh" "$@"
